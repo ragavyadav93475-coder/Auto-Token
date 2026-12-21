@@ -1,0 +1,1 @@
+web: python MiHRK-TG-School.py
