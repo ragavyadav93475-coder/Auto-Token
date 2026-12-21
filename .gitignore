@@ -1,0 +1,6 @@
+.env
+user_config.json
+*.pkl
+__pycache__/
+*.pyc
+.DS_Store
