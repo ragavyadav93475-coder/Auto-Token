@@ -200,12 +200,23 @@ def is_online(info):
     status = get_field(info, "status")
     if status is None:
         return False
-    if isinstance(status, bool):
-        return status
-    if isinstance(status, (int, float)):
-        return status == 1
-    if isinstance(status, str):
-        return status.lower() in ["true", "online", "active", "connected", "1"]
+    
+    # Convert to string for consistent checking
+    status_str = str(status).lower().strip()
+    
+    # Check for common online indicators
+    online_values = ["true", "online", "active", "connected", "1", "on", "yes", "enabled"]
+    if status_str in online_values:
+        return True
+    
+    # Check for numeric 1
+    if isinstance(status, (int, float)) and status == 1:
+        return True
+    
+    # Check for boolean True
+    if isinstance(status, bool) and status is True:
+        return True
+    
     return False
 
 def normalize_battery(battery):
@@ -654,9 +665,20 @@ async def scan_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if path:
         data = firebase_get(user_id, path)
         count = len(data) if data else 0
+        
+        # Debug: Check each device's status
+        debug_info = []
+        for dev_id, info in (data or {}).items():
+            if isinstance(info, dict):
+                status = get_field(info, "status", "MISSING")
+                is_on = is_online(info)
+                debug_info.append(f"  {dev_id}: status={status} → is_online={is_on}")
+        
         online = sum(1 for v in (data or {}).values()
                      if isinstance(v, dict) and is_online(v))
-        report.append(f"✅ Clients: {path} ({count} total, {online} online)")
+        report.append(f"✅ Clients: {path}\n  Total: {count}\n  Online: {online}")
+        if debug_info:
+            report.append(f"\n📊 Debug Info:\n" + "\n".join(debug_info[:10]))
     else:
         report.append("❌ No clients path")
 
